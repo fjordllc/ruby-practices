@@ -20,7 +20,7 @@ def print_files(files)
   end
 end
 
-oflag = ARGV.include?('-a') ? File::FNM_DOTMATCH : 0
-files = Dir.glob('*', oflag)
+files = Dir.glob('*')
+files.reverse! if ARGV.include?('-r')
 
 print_files(files)
