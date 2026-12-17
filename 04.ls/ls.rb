@@ -33,11 +33,11 @@ def permission_string(stat)
   permission_strings = permissions.to_s(8).rjust(3, '0').chars.map do |digit|
     permission = digit.to_i
 
-    r = (permission & 4).zero? ? '-' : 'r'
-    w = (permission & 2).zero? ? '-' : 'w'
-    x = (permission & 1).zero? ? '-' : 'x'
-
-    "#{r}#{w}#{x}"
+    [
+      (permission & 4).zero? ? '-' : 'r',
+      (permission & 2).zero? ? '-' : 'w',
+      (permission & 1).zero? ? '-' : 'x'
+    ].join
   end.join
 
   "#{file_type}#{permission_strings}"
@@ -53,25 +53,40 @@ def format_mtime(mtime, six_months_ago, current_time)
   mtime.strftime(time_format)
 end
 
+def print_long_file(name, stat, max_size_width, six_months_ago, current_time)
+  link_count = stat.nlink
+  owner = Etc.getpwuid(stat.uid).name
+  group = Etc.getgrgid(stat.gid).name
+  size = stat.size
+  formatted_size = size.to_s.rjust(max_size_width)
+  mtime = stat.mtime
+
+  formatted_mtime = format_mtime(mtime, six_months_ago, current_time)
+
+  puts [
+    permission_string(stat),
+    link_count,
+    owner,
+    group,
+    formatted_size,
+    formatted_mtime,
+    name
+  ].join(' ')
+end
+
 def print_long_files(files)
+  file_stats = files.map do |name|
+    [name, File.stat(name)]
+  end
+
   current_time = Time.now
   six_months_ago = current_time - (180 * 24 * 60 * 60)
-  total_blocks = files.sum { |name| File.stat(name).blocks } / 2
+  total_blocks = file_stats.sum { |_name, stat| stat.blocks } / 2
   puts "total #{total_blocks}"
-  max_size_width = files.map { |name| File.stat(name).size.to_s.length }.max || 1
-  files.each do |name|
-    stat = File.stat(name)
+  max_size_width = file_stats.map { |_name, stat| stat.size.to_s.length }.max || 1
 
-    link_count = stat.nlink
-    owner = Etc.getpwuid(stat.uid).name
-    group = Etc.getgrgid(stat.gid).name
-    size = stat.size
-    formatted_size = size.to_s.rjust(max_size_width)
-    mtime = stat.mtime
-
-    formatted_mtime = format_mtime(mtime, six_months_ago, current_time)
-
-    puts "#{permission_string(stat)} #{link_count} #{owner} #{group} #{formatted_size} #{formatted_mtime} #{name}"
+  file_stats.each do |name, stat|
+    print_long_file(name, stat, max_size_width, six_months_ago, current_time)
   end
 end
 
