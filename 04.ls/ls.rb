@@ -91,8 +91,14 @@ def print_long_files(files)
 end
 
 # ファイル一覧の取得・表示
-files = Dir.glob('*')
-if ARGV.include?('-l')
+options = ARGV.join.delete('-')
+all_option = options.include?('a')
+reverse_option = options.include?('r')
+long_option = options.include?('l')
+oflag = all_option ? File::FNM_DOTMATCH : 0
+files = Dir.glob('*', oflag)
+files.reverse! if reverse_option
+if long_option
   print_long_files(files)
 else
   print_files(files)
